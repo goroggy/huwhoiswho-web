@@ -176,6 +176,10 @@ function fillPosts(){
  $('ppost').innerHTML='<option value="">Minden poszt ebben a szervezetben</option>'+[...c.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(k)+' ('+n+')</option>').join('');
  if(c.has(cur))$('ppost').value=cur;
 }
+/* Organisations whose leadership is not appointed by a personnel decision naming them: the law, not the corpus, explains the empty period. Each entry cites its legal source. */
+const ORG_NOTES={
+ 'Nemzeti Adó- és Vámhivatal':'2016. január 1-jétől a NAV-nak nincs elnöke: a vezetője („az állami adó- és vámhatóság vezetője”) a felügyelő minisztérium kormányrendeletben kijelölt államtitkára, a helyettesei a minisztérium helyettes államtitkárai (2010. évi CXXII. tv. 6. §, a 2015. évi CXCI. tv. 7. §-a szerint). Őket a határozat csak „a Nemzetgazdasági Minisztérium / Pénzügyminisztérium államtitkárává (helyettes államtitkárává)” nevezi ki, a NAV-ot nem említi, ezért 2015 után itt nincs sáv: a vezetőket e minisztériumok államtitkárai között kell keresni. Az átmenet: Vida Ildikó lemondása (2015. július 20.) után Tállai András a NAV szervezeti átalakításáért felelős kormánybiztos (1738/2015. Korm. határozat). A pénzügyőr tábornoki kinevezések rendfokozatok, nem posztok, ezért nem jelennek meg sávként.'
+};
 function render2(){
  const q=$('porg').value,m=matchingOrgs(q),pk=$('ppost').value;
  if(!q.trim()){$('w2').innerHTML='<div class="note">Írj be egy szervezetet (pl. „Központi Statisztikai Hivatal”, „Emberi Erőforrások Minisztériuma”, „Alkotmánybíróság”), majd válassz posztot.</div>';$('i2').textContent='';return}
@@ -201,7 +205,8 @@ function render2(){
    const e=s.e||(s.t==='o'?'9999-12-31':null);if(e&&(!maxEnd||e>maxEnd))maxEnd=e;
   }
  }
- $('w2').innerHTML=h+'<div class="note">A „nincs adat” hézag nem biztos, hogy üres poszt: lehet, hogy a megfelelő határozat nincs a korpuszban vagy más néven (átnevezett szervezet) szerepel. A nyitott sáv nem jelenti, hogy az illető ma is hivatalban van.</div>';
+ const orgNotes=m.filter(o=>ORG_NOTES[o]).map(o=>'<div class="note" style="color:var(--ink,#222);background:#fff8e1;border-top:0"><b>'+esc(o)+':</b> '+esc(ORG_NOTES[o])+'</div>').join('');
+ $('w2').innerHTML=orgNotes+h+'<div class="note">A „nincs adat” hézag nem biztos, hogy üres poszt: lehet, hogy a megfelelő határozat nincs a korpuszban vagy más néven (átnevezett szervezet) szerepel. A nyitott sáv nem jelenti, hogy az illető ma is hivatalban van.</div>';
  $('i2').textContent=m.length+' szervezet · '+keys.length+' poszt · '+rows+' sor'+(gaps?' · '+gaps+' hézag':'');
 }
 
