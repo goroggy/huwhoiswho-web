@@ -79,7 +79,7 @@ D.forEach(s=>{if(s.o)orgs.set(s.o,(orgs.get(s.o)||0)+1);if(s.k)posts.set(s.k,(po
   if(!byName.has(s.n))byName.set(s.n,[]);byName.get(s.n).push(s)});
 EV.forEach(e=>{if(!evByName.has(e[0]))evByName.set(e[0],[]);evByName.get(e[0]).push(e)});
 const allNames=[...new Set([...byName.keys(),...evByName.keys()])].sort((a,b)=>a.localeCompare(b,'hu'));
-const fill=(id,m,all)=>{$(id).innerHTML='<option value="">'+all+'</option>'+[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(k)+' ('+n+')</option>').join('')};
+const fill=(id,m,all)=>{$(id).innerHTML='<option value="">'+all+'</option>'+[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'hu')).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(k)+' ('+n+')</option>').join('')};
 fill('org',orgs,'Minden szervezet');
 /* the post list follows the chosen organisation: only posts that exist there (no "Agrárminisztérium" + "elnökhelyettes") */
 function fillPost1(){const o=$('org').value,cur=$('post').value,m=new Map();
