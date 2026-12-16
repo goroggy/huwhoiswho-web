@@ -12,6 +12,8 @@ h1{font-size:17px;margin:0 0 8px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 select,input{font:inherit;padding:5px 8px;border:1px solid #cfcdc4;border-radius:6px;background:#fff;max-width:380px}
 input.wide{width:380px}
+.clr{position:relative;display:inline-flex;align-items:center}.clr input{padding-right:26px}
+.clrb{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;line-height:1;color:#77776f;cursor:pointer;padding:0 4px;display:none}.clrb:hover{color:#1d1d1b}
 .leg{display:flex;gap:14px;margin-top:8px;color:var(--mut);font-size:12.5px;flex-wrap:wrap}
 .leg i{display:inline-block;width:22px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .info{margin:8px 18px;color:var(--mut);font-size:12.5px}
@@ -250,11 +252,11 @@ function render3(){
   if(p._l===c._l&&Math.abs(x2-x1)<6)continue;
   const mx=(x1+x2)/2;svg+='<path d="M'+x1+','+y1+' C'+mx+','+y1+' '+mx+','+y2+' '+x2+','+y2+'" stroke="#8a8a82" stroke-width="1.2" fill="none" marker-end="url(#ar)" opacity=".8"/>'}
  // event diamonds on top lane
- ev.forEach(e=>{if(!e[4])return;const ex=LW+x(e[4]);svg+='<path d="M'+ex+','+(TOP+4)+' l5,6 l-5,6 l-5,-6 z" fill="'+(e.ax?'#fff" stroke="#555':'#555')+'"><title>'+esc((e.ax?'~':'')+e[4]+(e.ax?' ('+axTip(e)+')':'')+' '+e[1]+' — '+e[2]+(e[3]?' ('+e[3]+')':'')+' ['+e[6]+']')+'</title></path>'});
+ ev.forEach(e=>{if(!e[4])return;const ex=LW+x(e[4]),nid=NJ[e[6]];svg+=(nid?'<a href="https://njt.jog.gov.hu/jogszabaly/'+nid+'" target="_blank" rel="noopener" style="cursor:pointer">':'')+'<path d="M'+ex+','+(TOP+4)+' l5,6 l-5,6 l-5,-6 z" fill="'+(e.ax?'#fff" stroke="#555':'#555')+'"><title>'+esc((e.ax?'~':'')+e[4]+(e.ax?' ('+axTip(e)+')':'')+' '+e[1]+' — '+e[2]+(e[3]?' ('+e[3]+')':'')+' ['+e[6]+']'+(nid?' — kattintásra a határozat az NJT-n nyílik meg':''))+'</title></path>'+(nid?'</a>':'')});
  svg+='</svg>';
  const first=ev.length?ev[0][4]:'',last=ev.length?ev[ev.length-1][4]:'';
  const orgSet=new Set(sp.map(s=>s.o).filter(Boolean)),warn=sp.length>3&&new Set(sp.map(s=>s.k)).size>3?' · sok különböző poszt: lehet, hogy több azonos nevű személy összemosódott':'';
- let h='<div class="sum"><b>'+esc(name)+'</b> · '+sp.length+' sáv · '+lanes.length+' poszt · '+orgSet.size+' szervezet · első esemény '+esc(first)+' · utolsó esemény '+esc(last)+'<br><small style="color:#6b6b66">Az azonosító a név; az események a sávokkal azonos személyhez tartoznak (névváltozat, teljes név)'+esc(warn)+'. A nyilak a posztok közti átmenetek időrendben; a ◆ jelek az események; az üres ◇ és a ~ jelű dátum közelítő nap: a határozat nem mond napot (KE: az ellenjegyzés napja, a sáv is ezt használja).</small></div>'+svg;
+ let h='<div class="sum"><b>'+esc(name)+'</b> · '+sp.length+' sáv · '+lanes.length+' poszt · '+orgSet.size+' szervezet · első esemény '+esc(first)+' · utolsó esemény '+esc(last)+'<br><small style="color:#6b6b66">Az azonosító a név; az események a sávokkal azonos személyhez tartoznak (névváltozat, teljes név)'+esc(warn)+'. A nyilak a posztok közti átmenetek időrendben; a ◆ jelek az események (ahol a határozat az NJT-n megvan, a jelre kattintva megnyílik; az események táblája, a határozat-oszlopban ugyanígy linkelve, lejjebb következik); az üres ◇ és a ~ jelű dátum közelítő nap: a határozat nem mond napot (KE: az ellenjegyzés napja, a sáv is ezt használja).</small></div>'+svg;
  h+='<table><thead><tr><th>dátum</th><th>forrás</th><th>esemény</th><th>poszt</th><th>szervezet</th><th>határozat</th></tr></thead><tbody>'
   +ev.map(e=>'<tr><td'+(e.ax?' title="'+esc(axTip(e))+'"':'')+'>'+(e.ax?'~':'')+esc(e[4])+'</td><td><span class="chip">'+esc(e[5])+'</span></td><td>'+esc(e[1])+(e[7]?' <small style="color:#6b6b66">(a határozatban: '+esc(e[7])+')</small>':'')+'</td><td>'+esc(e[2])+'</td><td>'+esc(e[3])+'</td><td>'+dec(e[6])+'</td></tr>').join('')+'</tbody></table>';
  const extEnds=sp.filter(s=>s.w);
@@ -297,6 +299,15 @@ if(SV){
  if(typeof SV.pname==='string')$('pname').value=SV.pname;
  if(typeof SV.pfilt==='string')$('pfilt').value=SV.pfilt;
 }
+/* clear (×) button in the three text fields; shown only while the field holds text */
+['q','porg','pname'].forEach(id=>{const i=$(id),w=document.createElement('span'),b=document.createElement('button');
+ w.className='clr';i.parentNode.insertBefore(w,i);w.appendChild(i);w.appendChild(b);
+ b.type='button';b.className='clrb';b.textContent='×';b.title='törlés';
+ const upd=()=>{b.style.display=i.value?'block':'none'};
+ ['input','focus'].forEach(ev=>i.addEventListener(ev,upd));w.addEventListener('mouseenter',upd);
+ b.addEventListener('mousedown',e=>e.preventDefault());
+ b.addEventListener('click',()=>{i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));upd();i.focus()});
+ upd()});
 ['input','change'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(saveState,0)));
 $('cb').addEventListener('click',()=>setTimeout(saveState,0));
 const HV=(location.hash||'').slice(1);
