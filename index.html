@@ -53,7 +53,7 @@ svg text{font:12px system-ui,Segoe UI,sans-serif}
 <div class="tabs"><button data-v="v1" class="on">Szervezet szerint</button><button data-v="v2">Poszt: ki mikor?</button><button data-v="v3">Személy: életút</button></div>
 <div id="c1" class="bar"><select id="org"></select><select id="post"></select><select id="grp"></select><input id="q" placeholder="Név keresése…"></div>
 <div id="c2" class="bar" style="display:none"><input id="porg" class="wide" autocomplete="off" placeholder="Szervezet, pl. Központi Statisztikai Hivatal"><select id="ppost"></select></div>
-<div id="c3" class="bar" style="display:none"><input id="pname" class="wide" autocomplete="off" placeholder="Személy neve, pl. Szijjártó Péter"></div>
+<div id="c3" class="bar" style="display:none"><input id="pname" class="wide" autocomplete="off" placeholder="Személy neve, pl. Szijjártó Péter"><select id="pfilt" title="a névlista szűrése"><option value="">Mindenki</option><option value="f">Csak a Magyarországra akkreditált külföldi nagykövetek</option><option value="h">Külföldi nagykövetek nélkül</option></select></div>
 <div id="cb" class="cb"></div>
 <div class="leg"><span><i style="background:var(--c)"></i>lezárt (kinevezés–felmentés pár)</span><span><i style="background:repeating-linear-gradient(45deg,var(--t),var(--t) 4px,#c9dfa6 4px,#c9dfa6 8px)"></i>határozott idejű (mandátum vége a szövegből)</span><span><i style="background:linear-gradient(90deg,var(--o),rgba(194,138,31,.25))"></i>nyitott: az első évig tömör, utána a ? szakasz (nincs felmentés a korpuszban — NEM jelenti, hogy hivatalban van)</span><span><i style="background:repeating-linear-gradient(90deg,#2c6e91,#2c6e91 6px,#8fb6cc 6px,#8fb6cc 9px)"></i>vége feltételezett: az egyedi poszt következő viselőjének kinevezésekor</span><span><i style="background:linear-gradient(90deg,rgba(161,74,74,.25),var(--e))"></i>csak vég (a kinevezés 2010 előtti)</span><span><i style="background:repeating-linear-gradient(135deg,#6b5b95,#6b5b95 5px,#b5a8d1 5px,#b5a8d1 9px)"></i>megszűnt: a kinevező határozatot visszavonták (NJT-lábjegyzet)</span><span><i style="background:#9a9a9a"></i>vége ismeretlen (feladathoz kötött testület)</span><span><i style="background:#555;width:3px"></i>csak a közzététel napja ismert</span><span>A kezdőnapjával visszavont kinevezés (nem lépett hivatalba) sávot nem kap, csak eseményt.</span><span>A rang (nagykövet, tábornok) nem poszt: az eseményeknél látszik, sávot nem kap.</span><span>A bírói kinevezések nincsenek a nézegetőben (a kinyert adatban nincs bíróság, csak a „bíró” poszt); az adatbázisban megvannak.</span><span><b>Mit nem tud:</b> lefedettség 2010–2026 (KE, ME, OGY, KORM, HE határozatai); a sávok gépi kinyerésből készültek, mintavétellel és automata kapukkal ellenőrzöttek, de nem hasonlítottuk össze mindet kézzel a Közlönnyel; ahol a Közlöny nem mondja ki a napot, ott az ismeretlen marad, nem becsüljük; az ügyvezető hivatalviselést nem jelöljük külön.</span><span>Az azonos nevű személyeket a nézegető csak akkor választja szét, ha a Közlöny maga megkülönbözteti őket (pl. „(Mátészalka)”); egy sorban így két ember tisztségei is állhatnak.</span></div></header>
 
@@ -275,10 +275,13 @@ $('org').addEventListener('input',()=>{fillPost1();render1()});
 ['post','grp','q'].forEach(id=>$(id).addEventListener('input',render1));
 fillPosts();
 combo($('porg'),()=>orgNames,()=>{fillPosts();render2()});$('ppost').addEventListener('input',render2);
-combo($('pname'),()=>allNames,render3);
+/* foreign ambassadors accredited to Hungary: persons whose every event is the consent to an ambassador appointment (agrément) naming a state other than Hungary; they have no span */
+const FA=new Set();evByName.forEach((arr,n)=>{if(!byName.has(n)&&arr.every(e=>e[1]==='hozzájárulás_kinevezéshez'&&/nagykövet/.test(e[2]||'')&&e[3]&&!e[3].startsWith('Magyarország')))FA.add(n)});
+combo($('pname'),()=>{const f=$('pfilt').value;return f==='f'?allNames.filter(n=>FA.has(n)):f==='h'?allNames.filter(n=>!FA.has(n)):allNames},render3);
+$('pfilt').addEventListener('change',()=>{$('pname').value='';render3();$('pname').focus()});
 window.addEventListener('scroll',()=>{const b=$('cb');if(b.style.display==='block'){const f=document.activeElement;if(f&&f.blur)f.blur()}},{passive:true});
 /* start state: first visit = Szervezet szerint, Miniszterelnökség; later visits = the last state (localStorage), an explicit #v1/#v2/#v3 in the URL wins for the view */
-const SKEY='huwhoiswho.state.v1',CTL=['org','post','grp','q','porg','ppost','pname'];
+const SKEY='huwhoiswho.state.v1',CTL=['org','post','grp','q','porg','ppost','pname','pfilt'];
 function saveState(){try{const s={v:(location.hash||'#v1').slice(1)};CTL.forEach(id=>s[id]=$(id).value);localStorage.setItem(SKEY,JSON.stringify(s))}catch(e){}}
 function loadState(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}}
 const SV=loadState();
@@ -292,6 +295,7 @@ if(SV){
  fillPosts();
  if(typeof SV.ppost==='string')$('ppost').value=SV.ppost;
  if(typeof SV.pname==='string')$('pname').value=SV.pname;
+ if(typeof SV.pfilt==='string')$('pfilt').value=SV.pfilt;
 }
 ['input','change'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(saveState,0)));
 $('cb').addEventListener('click',()=>setTimeout(saveState,0));
