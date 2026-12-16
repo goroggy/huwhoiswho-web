@@ -178,7 +178,7 @@ function fillPosts(){
  D.forEach(s=>{if(m.includes(s.o)&&s.k)c.set(s.k,(c.get(s.k)||0)+1)});
  const cur=$('ppost').value;
  if(!m.length){$('ppost').innerHTML='<option value="">← előbb válassz szervezetet (a mezőbe kattintva a lista megnyílik)</option>';return}
- $('ppost').innerHTML='<option value="">Minden poszt ebben a szervezetben</option>'+[...c.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(k)+' ('+n+')</option>').join('');
+ $('ppost').innerHTML='<option value="">Minden poszt ebben a szervezetben</option>'+[...c.entries()].sort((a,b)=>a[0].localeCompare(b[0],'hu')).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(k)+' ('+n+')</option>').join('');
  if(c.has(cur))$('ppost').value=cur;
 }
 /* Organisations whose leadership is not appointed by a personnel decision naming them: the law, not the corpus, explains the empty period. Each entry cites its legal source. */
@@ -277,6 +277,25 @@ fillPosts();
 combo($('porg'),()=>orgNames,()=>{fillPosts();render2()});$('ppost').addEventListener('input',render2);
 combo($('pname'),()=>allNames,render3);
 window.addEventListener('scroll',()=>{const b=$('cb');if(b.style.display==='block'){const f=document.activeElement;if(f&&f.blur)f.blur()}},{passive:true});
-$('org').value=[...orgs.entries()].sort((a,b)=>b[1]-a[1])[0][0];fillPost1();
-show((location.hash||'#v1').slice(1)||'v1');
+/* start state: first visit = Szervezet szerint, Miniszterelnökség; later visits = the last state (localStorage), an explicit #v1/#v2/#v3 in the URL wins for the view */
+const SKEY='huwhoiswho.state.v1',CTL=['org','post','grp','q','porg','ppost','pname'];
+function saveState(){try{const s={v:(location.hash||'#v1').slice(1)};CTL.forEach(id=>s[id]=$(id).value);localStorage.setItem(SKEY,JSON.stringify(s))}catch(e){}}
+function loadState(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}}
+const SV=loadState();
+$('org').value=(SV&&typeof SV.org==='string'&&(SV.org===''||orgs.has(SV.org)))?SV.org:(orgs.has('Miniszterelnökség')?'Miniszterelnökség':[...orgs.entries()].sort((a,b)=>b[1]-a[1])[0][0]);
+fillPost1();
+if(SV){
+ if(typeof SV.post==='string')$('post').value=SV.post;
+ if(typeof SV.grp==='string')$('grp').value=SV.grp;
+ if(typeof SV.q==='string')$('q').value=SV.q;
+ if(typeof SV.porg==='string')$('porg').value=SV.porg;
+ fillPosts();
+ if(typeof SV.ppost==='string')$('ppost').value=SV.ppost;
+ if(typeof SV.pname==='string')$('pname').value=SV.pname;
+}
+['input','change'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(saveState,0)));
+$('cb').addEventListener('click',()=>setTimeout(saveState,0));
+const HV=(location.hash||'').slice(1);
+show(['v1','v2','v3'].includes(HV)?HV:((SV&&['v1','v2','v3'].includes(SV.v))?SV.v:'v1'));
+saveState();
 </script></body></html>
